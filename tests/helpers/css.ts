@@ -35,6 +35,15 @@ export function declarations(body: string): Record<string, string> {
   return out;
 }
 
+/** Every `property: value` of a rule body, standard properties included (`declarations` only keeps custom properties). */
+export function properties(body: string): Array<[string, string]> {
+  return body
+    .split(';')
+    .map((part) => part.trim())
+    .filter((part) => part.includes(':'))
+    .map((part): [string, string] => [part.slice(0, part.indexOf(':')).trim(), part.slice(part.indexOf(':') + 1).trim()]);
+}
+
 /** Merged declarations of every rule whose selector list contains `selector` (e.g. `:root`). */
 export function tokensOf(css: string, selector: string): Record<string, string> {
   const merged: Record<string, string> = {};
