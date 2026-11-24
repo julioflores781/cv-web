@@ -81,6 +81,13 @@
   gap: 24px;
 }
 
+.stackLabel {
+  font-size: 12px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
 .stack {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
@@ -92,12 +99,6 @@
   border: 1px solid var(--line);
   background: var(--bg);
   min-width: 0;
-}
-
-.boxKey {
-  margin-bottom: 2px;
-  font-size: 11px;
-  color: var(--muted);
 }
 
 .boxName {

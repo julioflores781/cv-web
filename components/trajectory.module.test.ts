@@ -1,16 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { readText, rules, stripComments, withoutTokenBlocks } from '@/tests/helpers/css';
+import { properties, readText, rules, stripComments, withoutTokenBlocks } from '@/tests/helpers/css';
 
 const FILES = ['components/trajectory.module.css', 'components/education-section.module.css'];
-
-/** Every `property: value` of a rule body (`declarations` of the helper only keeps custom properties). */
-function properties(body: string): Array<[string, string]> {
-  return body
-    .split(';')
-    .map((part) => part.trim())
-    .filter((part) => part.includes(':'))
-    .map((part): [string, string] => [part.slice(0, part.indexOf(':')).trim(), part.slice(part.indexOf(':') + 1).trim()]);
-}
 
 /** What may remain of a colour-bearing value once tokens and plain lengths/keywords are removed: nothing. */
 function colourLeftover(value: string): string {

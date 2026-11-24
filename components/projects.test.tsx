@@ -41,6 +41,20 @@ describe('Projects', () => {
     expect(box).toHaveTextContent('cliente · Cliente Ejemplo S.A.');
   });
 
+  it('FS-T1: the featured side column shows the «stack» label once, before the list, and each box holds only its technology name in API order', () => {
+    expect(own.stack).toEqual(['Lenguaje Uno', 'Marco Dos']);
+    const { container } = view([own]);
+    const side = featured(container).querySelector('[data-probe="featured-side"]') as HTMLElement;
+    const labels = Array.from(side.querySelectorAll('*')).filter((node) => node.textContent?.trim() === 'stack');
+    expect(labels).toHaveLength(1);
+    const list = side.querySelector('ul') as HTMLElement;
+    expect(list).not.toBeNull();
+    expect((labels[0]?.compareDocumentPosition(list) ?? 0) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const boxes = Array.from(list.querySelectorAll('li')).map((li) => li.textContent);
+    expect(boxes).toEqual(own.stack);
+    expect(boxes.filter((text) => text?.includes('stack'))).toEqual([]);
+  });
+
   it('CO-T24: current -> «EN PRODUCCIÓN»; a closed period -> «2019 — 2020»; no period -> no badge', () => {
     expect(featured(view([own]).container)).toHaveTextContent('EN PRODUCCIÓN');
     const closed = view([{ ...own, period: { start: '2019-03', end: '2020-11', current: false } }]);
@@ -150,9 +164,13 @@ describe('Projects', () => {
     expect(blank.container.querySelector('img')).toHaveAttribute('alt', own.title);
   });
 
-  it('T414: a featured project with a cover but no stack still gets its side column with the image', () => {
+  it('FS-T2 (T414): a featured project with a cover but no stack still gets its side column with the image, and no «stack» label nor list', () => {
     const { container } = view([withImages({ ...own, stack: [] }, sampleImage(1))]);
-    expect(featured(container).querySelector('[data-probe="featured-side"] img')).not.toBeNull();
+    const side = featured(container).querySelector('[data-probe="featured-side"]') as HTMLElement;
+    expect(side).not.toBeNull();
+    expect(side.querySelector('img')).not.toBeNull();
+    expect(side).not.toHaveTextContent('stack');
+    expect(side.querySelector('ul')).toBeNull();
   });
 
   it('CO-T33: an employer or anonymous project never shows an image, even when its props carry one', () => {
