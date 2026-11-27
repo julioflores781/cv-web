@@ -120,6 +120,16 @@ describe('source rules', () => {
     expect(appRow).not.toContain('`/` y `/servicios/` en español');
   });
 
+  it('OG-T31: docs/web-standards.md describes the share image (/og/, SHARE_IMAGE_REVISION, immutable), the app/ row of AGENTS.md lists /og/ and CLAUDE.md names the share image', () => {
+    const doc = (...file: string[]) => readFileSync(path.join(root, ...file), 'utf8');
+    const standards = doc('docs', 'web-standards.md');
+    for (const needle of ['/og/', 'SHARE_IMAGE_REVISION', 'immutable']) expect(standards, needle).toContain(needle);
+    const appRow = doc('AGENTS.md').split('\n').find((line) => line.startsWith('| `app/` |')) ?? '';
+    expect(appRow).toContain('/og/');
+    expect(doc('AGENTS.md')).toMatch(/^\| `lib\/share-image` \|/m);
+    expect(doc('CLAUDE.md')).toMatch(/imagen para compartir/i);
+  });
+
   it('T69: no debug logging call is left in the source', () => {
     const needle = ['console', 'log'].join('.');
     const offenders = all.filter((file) => readFileSync(file, 'utf8').includes(needle));
@@ -163,6 +173,19 @@ describe('PDF cache rules', () => {
     expect(files.length).toBeGreaterThanOrEqual(8);
     expect(rel(files.filter((file) => /unstable_cache|next\/cache/.test(readFileSync(file, 'utf8'))))).toEqual([]);
     expect(readFileSync(path.join(root, 'lib', 'pdf', 'build-cv-pdf.ts'), 'utf8')).toMatch(/export const MAX_CACHED_PDFS = \d+;/);
+  });
+});
+
+describe('share image rules', () => {
+  it('OG-T20: lib/share-image and the /og/ route use no next/cache, unstable_cache, process.env nor fetch(; the memo has a constant cap and the route is force-dynamic', () => {
+    const route = path.join(root, 'app', 'og', '[image]', 'route.ts');
+    const files = production.filter((file) => file.startsWith(path.join(root, 'lib', 'share-image') + path.sep) || file === route);
+    expect(files).toContain(route);
+    // model, theme, fonts, card, render, response and the route.
+    expect(files.length).toBeGreaterThanOrEqual(7);
+    expect(rel(files.filter((file) => /next\/cache|unstable_cache|process\.env|\bfetch\(/.test(readFileSync(file, 'utf8'))))).toEqual([]);
+    expect(readFileSync(path.join(root, 'lib', 'share-image', 'render.ts'), 'utf8')).toMatch(/export const MAX_CACHED_SHARE_IMAGES = \d+;/);
+    expect(readFileSync(route, 'utf8')).toMatch(/export const dynamic = 'force-dynamic'/);
   });
 });
 

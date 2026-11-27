@@ -39,7 +39,7 @@ function getWithHost(pathname: string, host: string): Promise<{ status: number; 
 }
 
 describe('runtime domain', () => {
-  it('HS-T23 (T88): with SITE_URL=https://example.test, canonical, hreflang, OG, JSON-LD (url = SITE/perfil/), the sitemap with the 4 new URLs and robots use that origin (read at runtime)', async () => {
+  it('OG-T29 (HS-T23, T88): with SITE_URL=https://example.test, canonical, hreflang, OG (og:image and twitter:image included), JSON-LD (url = SITE/perfil/), the sitemap with the 4 new URLs and robots use that origin (read at runtime)', async () => {
     const home = await get(server, '/');
     expect(home.status).toBe(200);
     const doc = new JSDOM(home.text).window.document;
@@ -48,6 +48,9 @@ describe('runtime domain', () => {
     expect(alternates).toHaveLength(3);
     for (const href of alternates) expect(href?.startsWith(`${SITE}/`)).toBe(true);
     expect(doc.querySelector('meta[property="og:url"]')?.getAttribute('content')).toBe(`${SITE}/`);
+    for (const selector of ['meta[property="og:image"]', 'meta[name="twitter:image"]']) {
+      expect(doc.querySelector(selector)?.getAttribute('content')?.startsWith(`${SITE}/og/services-es.png?v=`), selector).toBe(true);
+    }
     const ld = JSON.parse(doc.querySelector('script[type="application/ld+json"]')?.textContent ?? '{}') as { url?: string };
     expect(ld.url).toBe(`${SITE}/perfil/`);
     expect(home.text).not.toContain('floreslab.dev');

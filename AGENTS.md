@@ -11,12 +11,13 @@
 ## 2. Mapa (`app/`, `components/`, `lib/`)
 | Área | Rol |
 |------|-----|
-| `app/` | Rutas App Router (dinámicas, renderizadas por petición). Servicios es la portada: `/` y `/perfil/` en español, `/en/` y `/en/profile/` en inglés; `/servicios/` y `/en/services/` redirigen (308) a `/` y `/en/` (`next.config.ts`); `sitemap.xml`, `robots.txt`, `/api/health`, `/api/contact` y los PDF del CV. |
+| `app/` | Rutas App Router (dinámicas, renderizadas por petición). Servicios es la portada: `/` y `/perfil/` en español, `/en/` y `/en/profile/` en inglés; `/servicios/` y `/en/services/` redirigen (308) a `/` y `/en/` (`next.config.ts`); `sitemap.xml`, `robots.txt`, `/api/health`, `/api/contact`, los PDF del CV y la imagen para compartir `/og/<página>-<idioma>.png` (`app/og/[image]`). |
 | `app/admin/` | Panel `/admin` (fase 3, solo español, noindex): login, dashboard, editores de servicios/proyectos/arquitectura, imágenes, historial, mensajes y ajustes (Server Components) + route handlers en `app/admin/api/` (únicas mutaciones). Ver «Admin» en `docs/web-standards.md`. |
 | `proxy.ts` | Puerta de `/admin` (solo presencia de la cookie; deja fuera `/admin/api/images`, decisión de Julio). La autoridad es la API. Sin logs por visita. |
 | `components/` | UI reutilizable (hero, impacto, experiencia, skills, contacto). Sin lógica de datos. `components/admin/`: UI del panel (CSS Modules solo con tokens). |
 | `lib/api` | Cliente de la API del CV (lectura en runtime, memo solo por petición) + tipos (generados desde su OpenAPI) + `config.ts` (`CV_API_URL`, `SITE_URL`). `lib/api/admin`: cliente servidor de `/api/v1/admin` (lista blanca de cabeceras, `X-Client-IP`, nunca `CF-*`). |
 | `lib/admin` | Lógica del panel: sesión/cookie (`session.ts`, solo servidor), CSRF, envoltorio de handlers, `next` saneado, textos (`messages.ts`), modelo/validador/diff/borradores del contenido y el único `fetch` del navegador (`browser-client.ts`). |
+| `lib/share-image` | Imagen para compartir (`og:image`, 1200×630) con `next/og`: modelo en lista blanca y versión (`model.ts`, `SHARE_IMAGE_REVISION`), tema espejo de los tokens, fuentes `.woff` de `@fontsource`, plantilla, render con memo por versión y respuesta (`immutable` con la `v` vigente). Ver «SEO» en `docs/web-standards.md`. |
 | `lib/projects/images.ts` | Portada pública = `images[0]` solo si `own`+`public` y URL `https:` (decisión de Julio). |
 | `lib/log.ts`, `lib/request-id.ts`, `instrumentation.ts` | Logs JSON (única salida, `logEvent`) y `X-Request-Id`. Ver «Logs» en `docs/web-standards.md`. |
 | `lib/i18n` | Diccionarios ES/EN y helpers de idioma. |

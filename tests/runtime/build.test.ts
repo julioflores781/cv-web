@@ -29,4 +29,13 @@ describe('next build (no API at build time)', () => {
     const prerendered = listFiles(appDir).filter((file) => file.endsWith('.html'));
     expect(prerendered.filter((file) => readFileSync(file, 'utf8').includes('Ada'))).toEqual([]);
   });
+
+  it('OG-T27 (T26): the share image route is dynamic, the build asked the API nothing and no PNG was prerendered under /og', () => {
+    expect(build.output).toMatch(/ƒ \/og\/\[image\]/);
+    expect(build.output).not.toMatch(/[○●] \/og\/\[image\]/);
+    expect(build.apiRequests).toEqual([]);
+    const ogDir = path.join(root, '.next', 'server', 'app', 'og');
+    expect(existsSync(ogDir)).toBe(true);
+    expect(listFiles(ogDir).filter((file) => /\.(png|body)$/.test(file))).toEqual([]);
+  });
 });
