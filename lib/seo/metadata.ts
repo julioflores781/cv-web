@@ -4,6 +4,7 @@ import { LANGS, OG_LOCALE, type Lang } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { interpolate } from '@/lib/i18n/format';
 import { alternatesFor, routePath, type PageId, type Route } from '@/lib/i18n/routes';
+import { shareImageMeta } from '@/lib/share-image/model';
 
 const MAX_DESCRIPTION = 160;
 
@@ -40,6 +41,8 @@ export function buildMetadata(resume: Resume, route: Route, siteUrl: string): Me
   const { title, description } = pageText(resume, route);
   const url = pageUrl(siteUrl, route);
   const otherLocales = LANGS.filter((other) => other !== route.lang).map((other) => OG_LOCALE[other]);
+  // The share image of the page (`/og/<page>-<lang>.png?v=<version>`): the version comes from this same resume, no extra API read.
+  const image = shareImageMeta(resume, route, siteUrl);
   return {
     metadataBase: new URL(siteUrl),
     title,
@@ -53,6 +56,9 @@ export function buildMetadata(resume: Resume, route: Route, siteUrl: string): Me
       siteName: resume.profile.name,
       locale: OG_LOCALE[route.lang],
       alternateLocale: otherLocales,
+      images: [image],
     },
+    // Explicit, not inherited from openGraph; the title and description are still filled in from it.
+    twitter: { card: 'summary_large_image', images: [image] },
   };
 }

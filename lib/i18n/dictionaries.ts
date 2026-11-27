@@ -112,7 +112,12 @@ export interface Dictionary {
   pdf: { button: string; summary: string; experience: string; skills: string; education: string; languages: string };
   period: { present: string };
   footer: { built: string };
-  meta: { fallbackDescription: string; services: { title: string; description: string } };
+  meta: {
+    fallbackDescription: string;
+    services: { title: string; description: string };
+    /** Alt text of the share image (og:image, twitter:image), with `{name}` and `{headline}`. */
+    shareImageAlt: string;
+  };
 }
 
 const es: Dictionary = {
@@ -121,7 +126,7 @@ const es: Dictionary = {
   nav: { projects: 'proyectos', contact: 'contacto' },
   mode: { profile: 'Perfil / CV', services: 'Servicios' },
   hero: {
-    profile: { h1: 'Construyo el núcleo que hace que todo funcione.', cta: 'Escríbeme', trajectoryCta: 'Ver trayectoria' },
+    profile: { h1: 'Software de principio a fin para sistemas que no pueden fallar.', cta: 'Escríbeme', trajectoryCta: 'Ver trayectoria' },
     services: {
       eyebrow: 'desarrollo a medida · webs, APIs y plataformas',
       h1: 'Tu producto, con una arquitectura que aguanta.',
@@ -257,6 +262,7 @@ const es: Dictionary = {
   footer: { built: 'Hecho con Next.js y una API propia.' },
   meta: {
     fallbackDescription: '{name} — {label}. Currículum web.',
+    shareImageAlt: '{name}: {headline}',
     services: {
       title: 'Servicios de desarrollo a medida — {name}',
       description: 'Webs, APIs y plataformas a medida, de principio a fin: código limpio, desplegado y preparado para crecer contigo.',
@@ -270,7 +276,7 @@ const en: Dictionary = {
   nav: { projects: 'projects', contact: 'contact' },
   mode: { profile: 'Profile / CV', services: 'Services' },
   hero: {
-    profile: { h1: 'I build the core that makes everything work.', cta: 'Get in touch', trajectoryCta: 'See career' },
+    profile: { h1: "End-to-end software for systems that can't afford to fail.", cta: 'Get in touch', trajectoryCta: 'See career' },
     services: {
       eyebrow: 'custom development · web, APIs and platforms',
       h1: 'Your product, on an architecture that holds up.',
@@ -406,6 +412,7 @@ const en: Dictionary = {
   footer: { built: 'Built with Next.js and my own API.' },
   meta: {
     fallbackDescription: '{name} — {label}. Online CV.',
+    shareImageAlt: '{name}: {headline}',
     services: {
       title: 'Custom development services — {name}',
       description: 'Websites, APIs and platforms built to order, start to finish: clean code, deployed and ready to grow with you.',

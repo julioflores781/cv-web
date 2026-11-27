@@ -40,6 +40,29 @@ describe('standalone with the layout of the Docker image', () => {
     expect(dockerfile).not.toMatch(/instrumentation/i);
   });
 
+  it('OG-T28: the standalone carries the 4 .woff of the share image, the LICENSE of their families and the Resvg wasm of next/og', () => {
+    const { standaloneDir } = inject('build');
+    const modules = path.join(standaloneDir, 'node_modules');
+    for (const file of [
+      '@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff',
+      '@fontsource/barlow-condensed/files/barlow-condensed-latin-600-normal.woff',
+      '@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff',
+      '@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff',
+      '@fontsource/barlow-condensed/LICENSE',
+      '@fontsource/ibm-plex-mono/LICENSE',
+      'next/dist/compiled/@vercel/og/resvg.wasm',
+    ]) {
+      expect(existsSync(path.join(modules, file)), file).toBe(true);
+    }
+  });
+
+  it('extra (OG): the standalone holds no project sources: no route traces the whole project (the share image fonts are read with turbopackIgnore)', () => {
+    const { standaloneDir } = inject('build');
+    const entries = readdirSync(standaloneDir);
+    expect(entries).toEqual(expect.arrayContaining(['server.js', 'node_modules', 'public']));
+    expect(entries.filter((name) => ['app', 'components', 'lib', 'tests', 'progress', 'design', 'deploy', 'docs', 'scripts'].includes(name))).toEqual([]);
+  });
+
   it('T422: the standalone carries the panel (pages, handlers and the compiled proxy); the only .env it may hold is a local, untracked one the image never sees', () => {
     const { standaloneDir } = inject('build');
     const server = path.join(standaloneDir, '.next', 'server');
