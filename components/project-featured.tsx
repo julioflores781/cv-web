@@ -57,14 +57,16 @@ export function ProjectFeatured({ project, lang, dict }: ProjectFeaturedProps) {
       {hasSide ? (
         <div className={`${styles.side} gridbg`} data-probe="featured-side">
           {project.stack.length > 0 ? (
-            <ul className={styles.stack}>
-              {project.stack.map((item, i) => (
-                <li key={`${i}|${item}`} className={styles.box}>
-                  <p className={`${styles.boxKey} mono`}>{dict.projects.stack}</p>
-                  <p className={styles.boxName}>{item}</p>
-                </li>
-              ))}
-            </ul>
+            <>
+              <p className={`${styles.stackLabel} mono`}>{dict.projects.stack}</p>
+              <ul className={styles.stack}>
+                {project.stack.map((item, i) => (
+                  <li key={`${i}|${item}`} className={styles.box}>
+                    <p className={styles.boxName}>{item}</p>
+                  </li>
+                ))}
+              </ul>
+            </>
           ) : null}
           {cover ? (
             // eslint-disable-next-line @next/next/no-img-element -- images are unoptimized: the cover is served as is from the media bucket

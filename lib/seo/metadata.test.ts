@@ -4,6 +4,7 @@ import { minimalResume, resumeEn, resumeEs } from '@/tests/fixtures/resume';
 import { getConfig } from '@/lib/api';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { interpolate } from '@/lib/i18n/format';
+import { shareImageMeta } from '@/lib/share-image/model';
 import { buildMetadata } from './metadata';
 
 const SITE = 'https://cv.example.test';
@@ -56,6 +57,22 @@ describe('buildMetadata', () => {
       expect(urls).toHaveLength(5);
       for (const url of urls) expect(String(url).startsWith('https://floreslab.dev/'), `${route.lang} ${route.page} ${String(url)}`).toBe(true);
     }
+  });
+
+  it('OG-T6: each page has one Open Graph image (its shareImageMeta) and the same image on a summary_large_image Twitter card; the 4 URLs differ and HS-T13 still holds', () => {
+    const urls = new Set<string>();
+    for (const [resume, route] of [[resumeEs, servicesEs], [resumeEs, profileEs], [resumeEn, servicesEn], [resumeEn, profileEn]] as const) {
+      const label = `${route.lang} ${route.page}`;
+      const meta = buildMetadata(resume, route, SITE);
+      const image = shareImageMeta(resume, route, SITE);
+      expect((meta.openGraph as { images?: unknown }).images, label).toEqual([image]);
+      expect(meta.twitter, label).toEqual({ card: 'summary_large_image', images: [image] });
+      expect(image.url.startsWith(`${SITE}/og/${route.page}-${route.lang}.png?v=`), label).toBe(true);
+      urls.add(image.url);
+      // Title, description, alternates and og:url are those of HS-T13 (unchanged by the image).
+      expect(meta.openGraph, label).toMatchObject({ title: meta.title, description: meta.description, url: meta.alternates?.canonical });
+    }
+    expect(urls.size).toBe(4);
   });
 
   it('T32: without summary or tagline the description falls back to a text built from name and label', () => {

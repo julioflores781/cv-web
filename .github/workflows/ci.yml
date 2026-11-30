@@ -120,6 +120,9 @@ jobs:
           [ "$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' http://localhost:3000/en/services/)" = '308 http://localhost:3000/en/' ] || fail "/en/services/ is not a 308 to /en/"
           curl -fsS http://localhost:3000/sitemap.xml | grep -q 'floreslab.dev' || fail "sitemap.xml has no floreslab.dev"
           [ "$(curl -fsS http://localhost:3000/cv-julio-flores-es.pdf | head -c 5)" = '%PDF-' ] || fail "the PDF is not a PDF"
+          # The share image: / declares it, and the image answers with the PNG signature (its fonts and wasm ship in the image).
+          curl -fsS http://localhost:3000/ | grep -q 'og:image" content="https://floreslab.dev/og/services-es.png?v=' || fail "/ has no og:image"
+          [ "$(curl -fsS http://localhost:3000/og/services-es.png | head -c 8 | od -An -tx1 | tr -d ' \n')" = 89504e470d0a1a0a ] || fail "the share image is not a PNG"
           # The panel (/admin) ships in the same image and needs nothing more: its login is a noindex 200 and, without a session, /admin/ sends there.
           login=$(curl -sS -D - -o /dev/null -w '%{http_code}' http://localhost:3000/admin/login/)
           echo "$login" | grep -qi '^x-robots-tag: noindex, nofollow' || fail "/admin/login/ has no X-Robots-Tag noindex"

@@ -62,6 +62,23 @@ describe('dictionaries', () => {
     expect(keys('es')).toEqual(keys('en'));
   });
 
+  it('OG-T7: meta.shareImageAlt exists in ES and EN with {name} and {headline}, and BA-T42 still holds', () => {
+    for (const lang of LANGS) {
+      const alt = dictionaries[lang].meta.shareImageAlt;
+      expect(alt, lang).toContain('{name}');
+      expect(alt, lang).toContain('{headline}');
+      expect(interpolate(alt, { name: 'Ada Ejemplo', headline: dictionaries[lang].hero.profile.h1 }), lang).not.toMatch(/\{\w+\}/);
+    }
+    const keys = (lang: 'es' | 'en') => flatten(dictionaries[lang]).map(([key]) => key).sort();
+    expect(keys('es')).toEqual(keys('en'));
+    expect(keys('es')).toContain('meta.shareImageAlt');
+  });
+
+  it('extra (D4): the profile headline is the one Julio approved on 2026-11-25, the same text the page h1 and the share image use', () => {
+    expect(dictionaries.es.hero.profile.h1).toBe('Software de principio a fin para sistemas que no pueden fallar.');
+    expect(dictionaries.en.hero.profile.h1).toBe("End-to-end software for systems that can't afford to fail.");
+  });
+
   it('extra: the two dictionaries do not share the same copy (EN is translated, not copied from ES)', () => {
     expect(dictionaries.en.hero.profile.h1).not.toBe(dictionaries.es.hero.profile.h1);
     expect(dictionaries.en.hero.services.h1).not.toBe(dictionaries.es.hero.services.h1);

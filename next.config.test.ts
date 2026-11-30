@@ -46,6 +46,19 @@ describe('next.config', () => {
     });
   });
 
+  it('OG-T19: the share image route ships the @fontsource .woff and their LICENSE; the PDF and page keys are unchanged; no new redirect nor header', async () => {
+    const includes = nextConfig.outputFileTracingIncludes ?? {};
+    // The key is a route glob with escaped brackets (`/og/\[image\]`): unescaped, Turbopack reads a character class and skips it.
+    const key = '/og/\\[image\\]';
+    expect(includes[key]).toEqual(expect.arrayContaining(['./node_modules/@fontsource/**/*.woff', './node_modules/@fontsource/*/LICENSE']));
+    expect(includes['/cv-julio-flores-*.pdf']).toEqual(['./node_modules/@fontsource/**/*.woff']);
+    expect(includes['/[[...slug]]']).toEqual(['./node_modules/@fontsource/**/*.woff']);
+    expect(Object.keys(includes).sort()).toEqual(['/[[...slug]]', '/cv-julio-flores-*.pdf', key].sort());
+    // HS-T5 / HS-T6: still only the two 308s and the /admin headers.
+    expect(((await nextConfig.redirects?.()) ?? []).map((rule) => rule.source)).toEqual(['/servicios/', '/en/services/']);
+    expect(((await nextConfig.headers?.()) ?? []).map((rule) => rule.source)).toEqual(['/admin/:path*']);
+  });
+
   it('T418: project covers are plain <img> from the media origin: images stay unoptimized and no remotePatterns, domains nor loader are configured', () => {
     expect(nextConfig.images).toEqual({ unoptimized: true });
   });

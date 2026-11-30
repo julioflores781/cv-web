@@ -1,7 +1,7 @@
 import type { Architecture, Project, Resume, Service } from '@/lib/api/types';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import type { Route } from '@/lib/i18n/routes';
-import { buildPersonJsonLd } from '@/lib/seo/json-ld';
+import { buildPersonJsonLd, buildServicesJsonLd } from '@/lib/seo/json-ld';
 import { ArchitectureLayers } from './architecture-layers';
 import { Cajetin } from './cajetin';
 import { ContactSection } from './contact-section';
@@ -112,7 +112,7 @@ export function HomeView({ resume, architecture = null, services = [], projects 
 
   return (
     <>
-      <JsonLd data={buildPersonJsonLd(resume, lang, siteUrl)} />
+      <JsonLd data={isProfile ? buildPersonJsonLd(resume, lang, siteUrl) : buildServicesJsonLd(resume, services, lang, siteUrl)} />
       <a className="skip-link" href="#main">
         {dict.skip}
       </a>

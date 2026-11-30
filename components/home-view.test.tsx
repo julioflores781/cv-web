@@ -6,6 +6,7 @@ import { EMPTY_ARCHITECTURE, projectsEs, sampleImage, servicesEs } from '@/tests
 import { emptyListsResume, minimalResume, resumeEn, resumeEs } from '@/tests/fixtures/resume';
 import type { Resume } from '@/lib/api/types';
 import { getDictionary } from '@/lib/i18n/dictionaries';
+import { allRoutes } from '@/lib/i18n/routes';
 import { HomeView } from './home-view';
 
 const SITE = 'https://cv.example.test';
@@ -280,6 +281,24 @@ describe('HomeView', () => {
       const { container, unmount } = render(<HomeView resume={resumeEs} services={servicesEs} projects={projects} route={{ lang: 'es', page }} siteUrl={SITE} />);
       const images = Array.from(container.querySelectorAll('#projects img'));
       expect(images.map((img) => img.getAttribute('src')), page).toEqual([sampleImage(1).url]);
+      unmount();
+    }
+  });
+
+  it('SD-T8: every route renders exactly one ld+json script: a @graph of the Person and 3 Services on the services pages, a root Person without @graph on the profiles', () => {
+    for (const route of allRoutes()) {
+      const { container, unmount } = render(<HomeView resume={resumeEs} services={servicesEs} route={route} siteUrl={SITE} />);
+      const label = `${route.lang} ${route.page}`;
+      const scripts = container.querySelectorAll('script[type="application/ld+json"]');
+      expect(scripts, label).toHaveLength(1);
+      const data = JSON.parse(scripts[0]?.textContent ?? '') as Record<string, unknown>;
+      if (route.page === 'services') {
+        const graph = data['@graph'] as Array<Record<string, unknown>>;
+        expect(graph.map((node) => node['@type']), label).toEqual(['Person', 'Service', 'Service', 'Service']);
+      } else {
+        expect(data, label).toMatchObject({ '@type': 'Person', '@id': `${SITE}/#person` });
+        expect(data, label).not.toHaveProperty('@graph');
+      }
       unmount();
     }
   });

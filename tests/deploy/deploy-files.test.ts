@@ -251,6 +251,13 @@ describe('ci workflow: docker job', () => {
     expect([...smoke.matchAll(/-e ([A-Z_]+)=/g)].map((match) => match[1])).toEqual(['CV_API_URL', 'SITE_URL']);
   });
 
+  it('OG-T30: the smoke checks that / declares og:image /og/services-es.png?v= and that the image starts with the PNG signature, with no new variables', () => {
+    const smoke = block(job, /^ {6}- name: Smoke test the container/);
+    expect(smoke).toContain(`curl -fsS http://localhost:3000/ | grep -q 'og:image" content="https://floreslab.dev/og/services-es.png?v='`);
+    expect(smoke).toContain(`[ "$(curl -fsS http://localhost:3000/og/services-es.png | head -c 8 | od -An -tx1 | tr -d ' \\n')" = 89504e470d0a1a0a ]`);
+    expect([...smoke.matchAll(/-e ([A-Z_]+)=/g)].map((match) => match[1])).toEqual(['CV_API_URL', 'SITE_URL']);
+  });
+
   it('T99 (file check): the smoke stops the container with SIGTERM, accepts exit 0 or 143 and requires < 10 s', () => {
     expect(job).toMatch(/docker stop -t 10 cv-web/);
     expect(job).toMatch(/\[ "\$code" = 0 \] \|\| \[ "\$code" = 143 \]/);

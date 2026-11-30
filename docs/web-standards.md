@@ -28,10 +28,43 @@ Tokens por variables CSS. Contraste AA, foco visible, `prefers-reduced-motion`, 
 mobile-first (probar a 360 px y a escritorio).
 
 ## SEO
-`title`, `description`, Open Graph, `hreflang`, canonical y JSON-LD `Person` por idioma; `sitemap.xml` y `robots.txt`.
+`title`, `description`, Open Graph, `hreflang`, canonical y JSON-LD por idioma (ver abajo); `sitemap.xml` y `robots.txt`.
 Todas esas URLs salen de `SITE_URL` (por defecto `https://floreslab.dev`), leído en runtime: `app/sitemap.ts` y `app/robots.ts` son `force-dynamic` (salen `ƒ` en la tabla de rutas del build). No hay redirección entre hosts.
 - El sitemap lista exactamente `/`, `/perfil/`, `/en/` y `/en/profile/`, cada una con los alternates de su pareja; hreflang con `x-default` en español (`/` para Servicios, `/perfil/` para el Perfil). El JSON-LD `Person.url` apunta al Perfil del idioma.
+- **JSON-LD** (`lib/seo/json-ld.ts`, un solo `<script type="application/ld+json">` por página, serializado con `<` escapado):
+  - Perfil (`/perfil/`, `/en/profile/`): un `Person` en la raíz.
+  - Servicios (`/`, `/en/`): `@context` + `@graph` con el mismo `Person` primero y después un `Service` por servicio de la API, en su orden
+    (los de título vacío no se emiten). Cada `Service` se construye en lista blanca: solo `name` (título), `description` (resumen, si no
+    está vacío), `provider: { "@id": "<SITE_URL>/#person" }` y, solo si la API da precio, `offers.priceSpecification` con `minPrice`
+    (es un «desde»), `priceCurrency` y `valueAddedTaxIncluded: false`; «a consultar» va sin `offers`.
+  - El `Person` lleva `@id = <SITE_URL>/#person` en las 4 páginas (una sola entidad) y solo campos públicos: `name`, `jobTitle`, `url`,
+    `description`, `sameAs` y `address` (localidad y país). Sin `inLanguage` (no es propiedad de `Person`).
+  - Nunca `ProfessionalService` (obsoleto y exige dirección física), `aggregateRating`, `review`, `telephone`, `areaServed` ni `priceRange`.
 - Las únicas redirecciones de ruta son las dos 308 de i18n (`/servicios/` → `/`, `/en/services/` → `/en/`); las URLs viejas no están en el sitemap.
+- **Imagen para compartir** (`lib/share-image/`, ruta `app/og/[image]/route.ts`, `force-dynamic`): un PNG 1200×630 por página e idioma,
+  `/og/<página>-<idioma>.png?v=<versión>` (`services-es`, `profile-es`, `services-en`, `profile-en`). Las 4 páginas lo declaran en
+  `og:image` (con `type`, `width`, `height` y `alt` = `meta.shareImageAlt`) y en `twitter:image`, con `twitter:card=summary_large_image`.
+  - Contenido (lista blanca, `shareCardModel`): iniciales, nombre, ceja (Servicios: `hero.services.eyebrow`; Perfil: `profile.label`, sin
+    país), titular (`hero.<página>.h1`, el mismo texto que el `h1`) y el host de `SITE_URL`. Nunca email, ciudad, país ni resumen.
+    Servicios en modo «obra» y Perfil en «plano» (`theme.ts`, espejo de los tokens de `globals.css`, con test); malla de `public/`.
+  - Versión: 16 hex del sha256 del modelo y de **`SHARE_IMAGE_REVISION`** (`model.ts`). **Hay que subir `SHARE_IMAGE_REVISION` en cada
+    cambio visual** (plantilla, tamaños, colores o fuentes): si no, el borde y las redes siguen con la imagen vieja de esa `v`.
+  - Cabeceras: con la `v` vigente, `Cache-Control: public, max-age=31536000, immutable` (Cloudflare la cachea en el borde: `png` es
+    extensión cacheable y la query forma parte de la clave); sin `v` o con otra, `no-cache` y el contenido actual. Sin `ETag`.
+    Un nombre desconocido da 404 `text/plain` `no-store` sin llamar a la API; `/og/<archivo>/` da 308 a la URL sin barra.
+  - Cada petición lee la API (`getResume`): si falla, 5xx aunque la imagen esté en memoria (`api_call` + `render_error`, sin eventos
+    nuevos). La página no hace lecturas extra: la versión sale del `resume` de `generateMetadata`.
+  - Render con `next/og` (Satori + Resvg) a un buffer **antes** de responder: un fallo es un 500 limpio, nunca un 200 con el cuerpo cortado.
+    Memo en memoria por versión, LRU, con tope `MAX_CACHED_SHARE_IMAGES` (8) y render compartido entre peticiones simultáneas; un render
+    fallido no se guarda.
+  - Fuentes: los `.woff` latin de `@fontsource/*@5.3.0` (Barlow Condensed 700/600, IBM Plex Mono 500/400) leídos de `node_modules`, sin
+    copias (`next/og` no lee `woff2`); `outputFileTracingIncludes` los lleva al standalone con sus `LICENSE` (OFL-1.1). La clave es
+    `'/og/\\[image\\]'`, con los corchetes escapados: sin escapar son una clase de caracteres y Turbopack ignora la entrada en silencio.
+    `fonts.ts` lee con `/*turbopackIgnore: true*/` (una ruta dinámica haría que Turbopack trazara el proyecto entero).
+    IBM Plex Mono sí sirve aquí: el problema del espacio es de fontkit (PDF), no de Satori.
+  - Sin red: un carácter fuera de `latin` (emoji, CJK, «ł»…) haría que `next/og` pidiera una fuente a Google Fonts con ese texto; el
+    contenido es español/inglés y un test lo vigila con los fixtures.
+  - No está en el sitemap y `robots.txt` no la bloquea (la leen los rastreadores de previsualización).
 
 ## Seguridad y privacidad
 Sin teléfono, documento ni fecha de nacimiento. Sin secretos en el repo; `CV_API_URL` es pública. Enlaces externos con `rel="noopener noreferrer"`. Panel: ver «Admin» (cookie `httpOnly`, CSRF, `X-Client-IP` sin `CF-*`, noindex).
@@ -71,7 +104,7 @@ Herramientas en `scripts/parity/` (solo desarrollo; no se publican). Referencia:
   `HOSTNAME=0.0.0.0`, `PORT=3000`, `HEALTHCHECK` contra `/api/health/` (con barra por `trailingSlash`) y `CMD ["node","server.js"]` en forma exec (SIGTERM llega a node). `.dockerignore` deja fuera `node_modules`, `.next`, `.env*`, `progress` y `design`.
 - Construir: `docker build -t cv-web .`; ejecutar: `docker run --rm -p 3000:3000 -e CV_API_URL=<api> -e SITE_URL=<origen> cv-web`. Variables de runtime: `CV_API_URL` y `SITE_URL`; no hay secretos propios de la web. El panel `/admin` va en la misma imagen y no añade variables (T422).
 - NAS: `deploy/docker-compose.yml` (único; `cv-db` + `cv-api` + `cv-web`, sin `.env`, valores `CAMBIA-…`, sin `ports`, redes `default` y `padelhub`). El túnel de Cloudflare apunta `floreslab.dev` → `http://cv-web:3000`.
-- CI: el job `docker` (`needs: test`, solo en `push`) construye amd64, hace un smoke con la API falsa de `scripts/parity/design-api.mjs` (incluye `curl` a `/admin/login/` → 200 con `X-Robots-Tag: noindex, nofollow` y a `/admin/` sin sesión → 307; T426) y publica amd64+arm64; los secretos solo vía `secrets.*`.
+- CI: el job `docker` (`needs: test`, solo en `push`) construye amd64, hace un smoke con la API falsa de `scripts/parity/design-api.mjs` (incluye `curl` a `/admin/login/` → 200 con `X-Robots-Tag: noindex, nofollow` y a `/admin/` sin sesión → 307; T426; y que `/` declara `/og/services-es.png?v=` y esa imagen es un PNG) y publica amd64+arm64; los secretos solo vía `secrets.*`.
 
 ## Admin
 Panel `/admin` de un único administrador (solo contraseña), solo en español (`lib/admin/messages.ts`), modo visual «obra» (`data-mode="services"`). Plan y decisiones: `progress/web-admin/` (`brief.md`, `analysis.md`).
