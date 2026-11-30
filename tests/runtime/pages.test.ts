@@ -18,6 +18,11 @@ let api: TestServer;
 let server: StandaloneServer;
 const rendered = new Map<string, Rendered>();
 const page = (path: string): Rendered => rendered.get(path) as Rendered;
+type LdNode = Record<string, unknown>;
+/** The parsed JSON-LD of a rendered page (the test asserting there is exactly one lives apart). */
+const ldOf = (path: string): LdNode => JSON.parse(page(path).doc.querySelector('script[type="application/ld+json"]')?.textContent ?? '{}') as LdNode;
+/** The Person node: the root on the profiles, the first node of the @graph on the services pages. */
+const personOf = (ld: LdNode): LdNode => (Array.isArray(ld['@graph']) ? ((ld['@graph'] as LdNode[])[0] ?? {}) : ld);
 
 beforeAll(async () => {
   api = await startFakeApi();
@@ -83,7 +88,7 @@ describe('runtime pages', () => {
     expect(api.requests.slice(before)).toEqual([]);
   });
 
-  it('HS-T20 (T29): one h1 and the landmarks, own title (the services one on /), description and canonical, 3 reciprocal hreflang of its pair, og:url = canonical and a Person JSON-LD pointing to the profile of the language', () => {
+  it('HS-T20 (T29): one h1 and the landmarks, own title (the services one on /), description and canonical, 3 reciprocal hreflang of its pair, og:url = canonical and a Person in the JSON-LD pointing to the profile of the language', () => {
     const h1 = new Map<string, string>();
     for (const spec of PAGES) {
       const { doc } = page(spec.path);
@@ -112,13 +117,34 @@ describe('runtime pages', () => {
 
       const scripts = doc.querySelectorAll('script[type="application/ld+json"]');
       expect(scripts, spec.path).toHaveLength(1);
-      const data = JSON.parse(scripts[0]?.textContent ?? '') as Record<string, unknown>;
       const profile = PAGES.find((candidate) => candidate.mode === 'profile' && candidate.lang === spec.lang);
-      expect(data, spec.path).toMatchObject({ '@type': 'Person', name: 'Ada Ejemplo', inLanguage: spec.lang, url: profile?.canonical });
+      expect(personOf(ldOf(spec.path)), spec.path).toMatchObject({ '@type': 'Person', name: 'Ada Ejemplo', url: profile?.canonical });
     }
     expect(h1.get('/')).not.toBe(h1.get('/perfil/'));
     expect(h1.get('/')).not.toBe(h1.get('/en/'));
     expect(new Set(PAGES.map((spec) => page(spec.path).doc.title)).size).toBe(4);
+  });
+
+  it('SD-T9: one ld+json per page; / and /en/ carry a @graph of the Person and the 3 Services of their language, the profiles a root Person, and the 4 Person share @id = TEST_SITE/#person', () => {
+    for (const spec of PAGES) {
+      const { doc } = page(spec.path);
+      expect(doc.querySelectorAll('script[type="application/ld+json"]'), spec.path).toHaveLength(1);
+      const ld = ldOf(spec.path);
+      expect(ld['@context'], spec.path).toBe('https://schema.org');
+      const person = personOf(ld);
+      expect(person, spec.path).toMatchObject({ '@type': 'Person', '@id': `${TEST_SITE}/#person`, name: resumeOf(spec.lang).profile.name });
+      expect(person, spec.path).not.toHaveProperty('inLanguage');
+      if (spec.mode === 'services') {
+        const graph = ld['@graph'] as LdNode[];
+        const services = graph.slice(1);
+        expect(services.map((node) => node['@type']), spec.path).toEqual(['Service', 'Service', 'Service']);
+        expect(services.map((node) => node.name), spec.path).toEqual(servicesFor(spec.lang).map((service) => service.title));
+        for (const node of services) expect(node.provider, spec.path).toEqual({ '@id': `${TEST_SITE}/#person` });
+        for (const service of servicesFor(otherOf(spec.lang))) expect(JSON.stringify(ld), spec.path).not.toContain(service.title);
+      } else {
+        expect(ld, spec.path).not.toHaveProperty('@graph');
+      }
+    }
   });
 
   it('HS-T21: the logo goes to #inicio on / and /en/ and to / or /en/ from the profiles, the toggle lists Servicios before Perfil / CV, the profile segment is the header’s only link to it, and the cajetín sheets follow the pages', () => {
@@ -368,7 +394,7 @@ describe('project covers (images[] from the API)', () => {
 });
 
 describe('empty lists', () => {
-  it('HS-T26 (T50, T34): empty services, projects and architecture give 200 on the 4 new routes with their empty texts (empty.services only on / and /en/); with a clean API, / and /en/profile/ make one request per resource and language', async () => {
+  it('SD-T10 (HS-T26, T50, T34): empty services, projects and architecture give 200 on the 4 new routes with their empty texts (empty.services only on / and /en/) and the @graph of / and /en/ is [Person]; with a clean API, / and /en/profile/ make one request per resource and language', async () => {
     const emptyApi = await startFakeApi({ services: () => [], projects: () => [], architecture: () => EMPTY_ARCHITECTURE });
     const emptyServer = await startStandalone({ apiUrl: emptyApi.url });
     try {
@@ -392,7 +418,13 @@ describe('empty lists', () => {
         expect(doc.querySelectorAll('[data-probe="node"], [data-probe="service-card"], aside'), spec.path).toHaveLength(0);
 
         expect(doc.querySelectorAll('h1'), spec.path).toHaveLength(1);
-        expect(doc.querySelectorAll('script[type="application/ld+json"]'), spec.path).toHaveLength(1);
+        const scripts = doc.querySelectorAll('script[type="application/ld+json"]');
+        expect(scripts, spec.path).toHaveLength(1);
+        if (spec.mode === 'services') {
+          // SD-T10: no services leaves the @graph with the Person alone.
+          const graph = (JSON.parse(scripts[0]?.textContent ?? '{}') as { '@graph'?: Array<Record<string, unknown>> })['@graph'];
+          expect(graph?.map((node) => node['@type']), spec.path).toEqual(['Person']);
+        }
         for (const id of ['projects', 'contact']) expect(doc.getElementById(id), `${spec.path} #${id}`).not.toBeNull();
         if (spec.mode === 'services') expect(doc.getElementById('services'), spec.path).not.toBeNull();
         for (const a of Array.from(doc.querySelectorAll('a[href^="#"]'))) {
