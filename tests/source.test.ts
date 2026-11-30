@@ -130,6 +130,12 @@ describe('source rules', () => {
     expect(doc('CLAUDE.md')).toMatch(/imagen para compartir/i);
   });
 
+  it('SD-T12: the SEO section of docs/web-standards.md describes the two JSON-LD shapes (@graph, Service, provider) and the #person @id', () => {
+    const standards = readFileSync(path.join(root, 'docs', 'web-standards.md'), 'utf8');
+    const seo = standards.split(/^## SEO$/m)[1]?.split(/^## /m)[0] ?? '';
+    for (const needle of ['@graph', 'Service', 'provider', '#person']) expect(seo, needle).toContain(needle);
+  });
+
   it('T69: no debug logging call is left in the source', () => {
     const needle = ['console', 'log'].join('.');
     const offenders = all.filter((file) => readFileSync(file, 'utf8').includes(needle));

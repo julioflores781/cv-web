@@ -28,9 +28,18 @@ Tokens por variables CSS. Contraste AA, foco visible, `prefers-reduced-motion`, 
 mobile-first (probar a 360 px y a escritorio).
 
 ## SEO
-`title`, `description`, Open Graph, `hreflang`, canonical y JSON-LD `Person` por idioma; `sitemap.xml` y `robots.txt`.
+`title`, `description`, Open Graph, `hreflang`, canonical y JSON-LD por idioma (ver abajo); `sitemap.xml` y `robots.txt`.
 Todas esas URLs salen de `SITE_URL` (por defecto `https://floreslab.dev`), leído en runtime: `app/sitemap.ts` y `app/robots.ts` son `force-dynamic` (salen `ƒ` en la tabla de rutas del build). No hay redirección entre hosts.
 - El sitemap lista exactamente `/`, `/perfil/`, `/en/` y `/en/profile/`, cada una con los alternates de su pareja; hreflang con `x-default` en español (`/` para Servicios, `/perfil/` para el Perfil). El JSON-LD `Person.url` apunta al Perfil del idioma.
+- **JSON-LD** (`lib/seo/json-ld.ts`, un solo `<script type="application/ld+json">` por página, serializado con `<` escapado):
+  - Perfil (`/perfil/`, `/en/profile/`): un `Person` en la raíz.
+  - Servicios (`/`, `/en/`): `@context` + `@graph` con el mismo `Person` primero y después un `Service` por servicio de la API, en su orden
+    (los de título vacío no se emiten). Cada `Service` se construye en lista blanca: solo `name` (título), `description` (resumen, si no
+    está vacío), `provider: { "@id": "<SITE_URL>/#person" }` y, solo si la API da precio, `offers.priceSpecification` con `minPrice`
+    (es un «desde»), `priceCurrency` y `valueAddedTaxIncluded: false`; «a consultar» va sin `offers`.
+  - El `Person` lleva `@id = <SITE_URL>/#person` en las 4 páginas (una sola entidad) y solo campos públicos: `name`, `jobTitle`, `url`,
+    `description`, `sameAs` y `address` (localidad y país). Sin `inLanguage` (no es propiedad de `Person`).
+  - Nunca `ProfessionalService` (obsoleto y exige dirección física), `aggregateRating`, `review`, `telephone`, `areaServed` ni `priceRange`.
 - Las únicas redirecciones de ruta son las dos 308 de i18n (`/servicios/` → `/`, `/en/services/` → `/en/`); las URLs viejas no están en el sitemap.
 - **Imagen para compartir** (`lib/share-image/`, ruta `app/og/[image]/route.ts`, `force-dynamic`): un PNG 1200×630 por página e idioma,
   `/og/<página>-<idioma>.png?v=<versión>` (`services-es`, `profile-es`, `services-en`, `profile-en`). Las 4 páginas lo declaran en
