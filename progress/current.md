@@ -1,5 +1,7 @@
 # Estado de la sesión
 
+**Publicado el 2026-11-30:** PR #5 `develop → main` (merge `8a2a41e`), CI en verde, `julioflores781/cv-web:latest` / `sha-8a2a41e` (amd64+arm64) en Docker Hub y desplegado por Watchtower: `floreslab.dev` sirve las 4 imágenes `/og/*.png`, el JSON-LD `Person` + 6 `Service` en las portadas y el titular nuevo del Perfil. Pendiente de Julio: runbook `docs/search-console.md` y prueba de resultados enriquecidos.
+
 Sin tarea en curso. **web-seo-presence** CERRADO el 2026-11-30 (Julio: «cierra todo y súbelo»), 3/3 hijos en `develop`:
 `web-search-console` (runbook `docs/search-console.md`, commit `6e078a9`, en el merge de `chore/cierre-web-seo-presence`),
 `web-share-image` (merge `ef37707`; incluye el titular nuevo del Perfil en el `h1`) y `web-services-jsonld` (merge `36c3c4f`).

@@ -31,6 +31,9 @@ services:
     image: julioflores781/cv-api:latest
     container_name: cv-api
     restart: unless-stopped
+    # Watchtower (compose aparte en el NAS) solo actualiza los contenedores con esta etiqueta: cada imagen nueva de :latest se despliega sola.
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
     depends_on:
       cv-db:
         condition: service_healthy
@@ -94,6 +97,8 @@ services:
     image: julioflores781/cv-web:latest
     container_name: cv-web
     restart: unless-stopped
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
     depends_on:
       cv-api:
         condition: service_healthy
